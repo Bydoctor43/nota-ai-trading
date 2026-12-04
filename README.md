@@ -1,0 +1,2 @@
+# nota-ai-trading
+Public
