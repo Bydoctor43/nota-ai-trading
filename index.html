@@ -139,7 +139,77 @@ setInterval(refresh,60000);
           params:[wallet,{limit:10}]
         })
       });
+for (const item of signatures) {
+  const row = document.createElement("div");
+  row.style.cssText = "padding:10px;margin-top:8px;background:#182332;border-radius:8px;font-size:13px";
 
+  const link = document.createElement("a");
+  link.href = "https://solscan.io/tx/" + encodeURIComponent(item.signature);
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.style.color = "#69aaff";
+  link.textContent = item.signature.slice(0,12) + "...";
+  row.appendChild(link);
+
+  const detail = document.createElement("div");
+  detail.style.cssText = "color:#b7c5d6;margin-top:5px";
+
+  if (item.err) {
+    detail.textContent = "Başarısız işlem";
+  } else {
+    detail.textContent = "İşlem kaydı";
+
+    try {
+      const txResponse = await fetch(rpc, {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "getTransaction",
+          params: [item.signature, {
+            encoding: "jsonParsed",
+            maxSupportedTransactionVersion: 0
+          }]
+        })
+      });
+
+      const txData = await txResponse.json();
+      const tx = txData.result;
+
+      if (tx && tx.meta) {
+        const keys = tx.transaction.message.accountKeys;
+        const walletIndex = keys.findIndex(key =>
+          (typeof key === "string" ? key : key.pubkey) === wallet
+        );
+
+        if (walletIndex !== -1) {
+          const change =
+            (tx.meta.postBalances[walletIndex] -
+             tx.meta.preBalances[walletIndex]) / 1e9;
+
+          detail.textContent +=
+            " • Net SOL değişimi: " +
+            (change > 0 ? "+" : "") + change.toFixed(6) + " SOL";
+        } else {
+          detail.textContent += " • Cüzdan bakiyesi hesaplanamadı";
+        }
+      } else {
+        detail.textContent += " • İşlem ayrıntısı alınamadı";
+      }
+    } catch (e) {
+      detail.textContent += " • İşlem ayrıntısı alınamadı";
+    }
+  }
+
+  if (item.blockTime) {
+    detail.textContent += " • " +
+      new Date(item.blockTime * 1000).toLocaleString();
+  }
+
+  row.appendChild(detail);
+  results.appendChild(row);
+}
       const raw = await response.text();
 if (!response.ok) {
   throw new Error("HTTP " + response.status + ": " + raw.slice(0, 200));
@@ -154,25 +224,7 @@ const data = JSON.parse(raw);
 
       status.textContent = signatures.length + " işlem bulundu.";
 
-      for (const item of signatures) {
-        const row = document.createElement("div");
-        row.style.cssText = "padding:10px;margin-top:8px;background:#182332;border-radius:8px;font-size:13px";
-        const link = document.createElement("a");
-        link.href = "https://solscan.io/tx/" + encodeURIComponent(item.signature);
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.style.color = "#69aaff";
-        link.textContent = item.signature.slice(0,12) + "...";
-        row.appendChild(link);
-
-        const detail = document.createElement("div");
-        detail.style.cssText = "color:#b7c5d6;margin-top:5px";
-        detail.textContent =
-          (item.err ? "Başarısız işlem" : "İşlem kaydı") +
-          (item.blockTime ? " • " + new Date(item.blockTime * 1000).toLocaleString() : "");
-        row.appendChild(detail);
-        results.appendChild(row);
-      }
+     
     } catch (error) {
       status.textContent = "Veri alınamadı: " + error.message;
     } finally {
