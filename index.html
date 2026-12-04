@@ -95,4 +95,89 @@ $('reset').addEventListener('click',()=>{if(confirm('Sanal bakiye 100 USDT olara
 render();refresh();
 setInterval(refresh,60000);
 </script>
-</body></html>
+ 
+<!-- NOTA SOLANA WALLET TRACKER -->
+<div id="nota-whale" style="background:#101722;color:#fff;padding:16px;border-radius:14px;margin:18px 0;font-family:Arial,sans-serif;border:1px solid #263447">
+  <h2 style="margin:0 0 8px">🐋 NOTA WHALE TRACKER</h2>
+  <p style="color:#9eafc4;font-size:13px">Solana cüzdan hareketlerini takip et</p>
+  <input id="nota-wallet" placeholder="Solana cüzdan adresini gir" style="box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid #34465c;background:#182332;color:white;margin:8px 0">
+  <button id="nota-track" style="width:100%;padding:12px;background:#1677ff;color:white;border:0;border-radius:8px;font-weight:bold">CÜZDANI TARA</button>
+  <p id="nota-status" style="color:#9eafc4;font-size:13px">Takip edilecek cüzdan bekleniyor.</p>
+  <div id="nota-results"></div>
+</div>
+
+<script>
+(() => {
+  const rpc = "https://api.mainnet.solana.com";
+  const input = document.getElementById("nota-wallet");
+  const button = document.getElementById("nota-track");
+  const status = document.getElementById("nota-status");
+  const results = document.getElementById("nota-results");
+
+  input.value = localStorage.getItem("notaTrackedWallet") || "";
+
+  button.addEventListener("click", async () => {
+    const wallet = input.value.trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wallet)) {
+      status.textContent = "Geçerli bir Solana cüzdan adresi gir.";
+      return;
+    }
+
+    localStorage.setItem("notaTrackedWallet", wallet);
+    button.disabled = true;
+    status.textContent = "Cüzdan taranıyor...";
+    results.innerHTML = "";
+
+    try {
+      const response = await fetch(rpc, {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          jsonrpc:"2.0",
+          id:1,
+          method:"getSignaturesForAddress",
+          params:[wallet,{limit:10}]
+        })
+      });
+
+      const data = await response.json();
+      if (data.error) throw new Error(data.error.message);
+      const signatures = data.result || [];
+
+      if (!signatures.length) {
+        status.textContent = "Bu cüzdan için işlem bulunamadı.";
+        return;
+      }
+
+      status.textContent = signatures.length + " işlem bulundu.";
+
+      for (const item of signatures) {
+        const row = document.createElement("div");
+        row.style.cssText = "padding:10px;margin-top:8px;background:#182332;border-radius:8px;font-size:13px";
+        const link = document.createElement("a");
+        link.href = "https://solscan.io/tx/" + encodeURIComponent(item.signature);
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.style.color = "#69aaff";
+        link.textContent = item.signature.slice(0,12) + "...";
+        row.appendChild(link);
+
+        const detail = document.createElement("div");
+        detail.style.cssText = "color:#b7c5d6;margin-top:5px";
+        detail.textContent =
+          (item.err ? "Başarısız işlem" : "İşlem kaydı") +
+          (item.blockTime ? " • " + new Date(item.blockTime * 1000).toLocaleString() : "");
+        row.appendChild(detail);
+        results.appendChild(row);
+      }
+    } catch (error) {
+      status.textContent = "Veri alınamadı: " + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+
+</body>
+</html>
