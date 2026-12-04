@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b12">
+<title>Nota AI Trading Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#080b12;--panel:#111827;--line:#263244;--muted:#91a0b7;--green:#31d69a;--red:#ff6878;--blue:#7aa7ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef3fb;font:14px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
+header{padding:22px 16px 14px;background:linear-gradient(135deg,#111d30,#080b12)}h1{font-size:22px;margin:0 0 5px}p{margin:0;color:var(--muted)}main{padding:14px;max-width:900px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.metric{font-size:22px;font-weight:750;margin-top:7px}.muted{color:var(--muted);font-size:12px}.green{color:var(--green)}.red{color:var(--red)}
+button{background:#1d3557;color:#fff;border:1px solid #35547e;border-radius:10px;padding:10px 12px;font-weight:650}button:disabled{opacity:.45}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.secondary{background:#182231;border-color:#344256}.buy{background:#123d34;border-color:#1d765e}.sell{background:#47232d;border-color:#8b3e4b}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}
+.tablewrap{overflow:auto}.token{font-weight:700}.pill{display:inline-block;padding:3px 7px;border-radius:20px;background:#203047;color:#bcd3f7;font-size:10px}
+input{background:#0b1220;border:1px solid var(--line);color:white;border-radius:8px;padding:10px;width:100%;margin-top:6px}
+label{display:block;color:var(--muted);font-size:12px;margin-top:10px}.notice{font-size:12px;line-height:1.5;color:#b7c3d5}
+footer{color:var(--muted);font-size:11px;text-align:center;padding:12px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>◈ NOTA AI TRADING DESK</h1><p>Solana • Canlı piyasa verisi • Sanal portföy</p></header>
+<main>
+<div class="grid">
+ <section class="card"><div class="muted">Sanal bakiye</div><div class="metric" id="balance">100.00 USDT</div></section>
+ <section class="card"><div class="muted">Açık pozisyon</div><div class="metric" id="positions">0</div></section>
+ <section class="card"><div class="muted">Gerçekleşen K/Z</div><div class="metric" id="pnl">0.00 USDT</div></section>
+ <section class="card"><div class="muted">İşlem sayısı</div><div class="metric" id="trades">0</div></section>
+</div>
+<section class="panel">
+ <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>Solana token tarayıcı</b><span class="pill" id="status">Bekliyor</span></div>
+ <p class="muted" style="margin-top:6px">DEX Screener'dan son token profilleri ve bulunabilen piyasa verileri çekilir.</p>
+ <div class="actions"><button id="refresh">Verileri yenile</button><button class="secondary" id="reset">Sanal hesabı sıfırla</button></div>
+ <div class="tablewrap"><table><thead><tr><th>Token</th><th>Fiyat</th><th>Likidite</th><th>24s hacim</th><th>1s değişim</th><th>Risk göstergesi</th><th>İşlem</th></tr></thead><tbody id="coins"><tr><td colspan="7" class="muted">Yenile'ye dokun.</td></tr></tbody></table></div>
+</section>
+<section class="panel">
+ <b>Sanal işlem</b><p class="muted" style="margin-top:5px">Listeden al/sat seç. İşlem büyüklüğü USDT cinsindendir.</p>
+ <label>İşlem tutarı (USDT)<input id="amount" type="number" min="1" step="1" value="10"></label>
+ <div class="notice" style="margin-top:10px">Sanal işlemlerde %0,5 varsayımsal işlem maliyeti uygulanır. Gerçek emir gönderilmez.</div>
+</section>
+<section class="panel">
+ <b>Portföy</b><div class="tablewrap"><table><thead><tr><th>Token</th><th>Miktar</th><th>Giriş</th><th>Son fiyat</th><th>Değer</th><th>Sat</th></tr></thead><tbody id="portfolio"><tr><td colspan="6" class="muted">Henüz pozisyon yok.</td></tr></tbody></table></div>
+</section>
+<section class="panel">
+ <b>İşlem geçmişi</b><div class="tablewrap"><table><thead><tr><th>Zaman</th><th>İşlem</th><th>Token</th><th>Tutar</th><th>Fiyat</th></tr></thead><tbody id="history"><tr><td colspan="5" class="muted">Henüz işlem yok.</td></tr></tbody></table></div>
+</section>
+<section class="panel"><b>Önemli uyarı</b><p class="notice" style="margin-top:7px">Bu araç eğitim ve sanal işlem içindir; yatırım tavsiyesi değildir. Yeni tokenlerde fiyat, likidite ve veri kalitesi hızla değişebilir. “Risk göstergesi” yalnızca likidite ve veri mevcudiyetine dayalı basit bir uyarıdır; güvenlik denetimi, rug-pull tespiti veya kâr garantisi değildir. Cüzdan bağlamaz ve gerçek para kullanmaz.</p></section>
+<footer>Veri kaynağı: DEX Screener API • Ücretsiz, herkese açık uç noktalar • Veriler gecikmeli/eksik olabilir</footer>
+</main>
+<script>
+const API='https://api.dexscreener.com';
+let state=JSON.parse(localStorage.getItem('notaPaper')||'null')||{cash:100,positions:{},history:[],realized:0};
+let market={};
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
+const compact=n=>{n=Number(n||0);return n>=1e6?(n/1e6).toFixed(2)+'M':n>=1e3?(n/1e3).toFixed(1)+'K':money(n)};
+const save=()=>localStorage.setItem('notaPaper',JSON.stringify(state));
+function render(){
+ $('balance').textContent=money(state.cash)+' USDT';
+ $('positions').textContent=Object.keys(state.positions).length;
+ $('pnl').textContent=money(state.realized)+' USDT';$('pnl').className='metric '+(state.realized>=0?'green':'red');
+ $('trades').textContent=state.history.length;
+ const rows=Object.entries(state.positions).map(([addr,p])=>{let px=market[addr]?.price||p.entry;return `<tr><td>${p.symbol}</td><td>${money(p.qty)}</td><td>$${money(p.entry)}</td><td>$${money(px)}</td><td>$${money(p.qty*px)}</td><td><button class="sell" onclick="sellToken('${addr}')">Sat</button></td></tr>`}).join('');
+ $('portfolio').innerHTML=rows||'<tr><td colspan="6" class="muted">Henüz pozisyon yok.</td></tr>';
+ $('history').innerHTML=state.history.slice(0,25).map(t=>`<tr><td>${t.time}</td><td class="${t.side==='AL'?'green':'red'}">${t.side}</td><td>${t.symbol}</td><td>${money(t.amount)}</td><td>$${money(t.price)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Henüz işlem yok.</td></tr>';
+}
+function risk(p){let l=Number(p.liquidity?.usd||0);if(!l)return ['VERİ YOK','pill'];if(l<5000)return ['ÇOK YÜKSEK','red'];if(l<20000)return ['YÜKSEK','red'];if(l<50000)return ['ORTA','pill'];return ['LİKİDİTE OK','green']}
+async function refresh(){
+ $('status').textContent='Yükleniyor…';$('refresh').disabled=true;
+ try{
+  const profiles=await fetch(API+'/token-profiles/latest/v1').then(r=>{if(!r.ok)throw Error('API yanıtı: '+r.status);return r.json()});
+  const sol=(profiles||[]).filter(x=>x.chainId==='solana'&&x.tokenAddress).slice(0,25);
+  const addresses=sol.map(x=>x.tokenAddress);
+  const pairs=addresses.length?await fetch(API+'/tokens/v1/solana/'+addresses.join(',')).then(r=>r.json()):[];
+  const best={};(pairs||[]).forEach(p=>{if(p.chainId!=='solana')return;let a=p.baseToken?.address;if(!a)return;if(!best[a]||Number(p.liquidity?.usd||0)>Number(best[a].liquidity?.usd||0))best[a]=p});
+  market={};
+  const out=sol.map(s=>{let p=best[s.tokenAddress];if(!p)return '';let price=Number(p.priceUsd||0);if(!price)return '';market[s.tokenAddress]={price,symbol:p.baseToken?.symbol||'TOKEN',pair:p};let [r]=risk(p);let change=Number(p.priceChange?.h1||0);return `<tr><td><span class="token">${p.baseToken?.symbol||'TOKEN'}</span><br><span class="muted">${(p.baseToken?.name||'').slice(0,20)}</span></td><td>$${money(price)}</td><td>$${compact(p.liquidity?.usd)}</td><td>$${compact(p.volume?.h24)}</td><td class="${change>=0?'green':'red'}">${change.toFixed(2)}%</td><td>${r}</td><td><button class="buy" onclick="buyToken('${s.tokenAddress}')">Al</button></td></tr>`}).filter(Boolean);
+  $('coins').innerHTML=out.join('')||'<tr><td colspan="7" class="muted">Şu anda yeterli eşleşen piyasa verisi bulunamadı. Yeniden deneyin.</td></tr>';
+  $('status').textContent='Güncel: '+new Date().toLocaleTimeString('tr-TR');render();
+ }catch(e){$('status').textContent='Veri alınamadı';$('coins').innerHTML=`<tr><td colspan="7" class="red">${e.message}. API bağlantısını daha sonra tekrar deneyin.</td></tr>`}
+ finally{$('refresh').disabled=false}
+}
+function record(side,symbol,amount,price){state.history.unshift({side,symbol,amount,price,time:new Date().toLocaleTimeString('tr-TR')});state.history=state.history.slice(0,100)}
+function buyToken(addr){
+ const m=market[addr];if(!m)return;let amount=Number($('amount').value);if(!Number.isFinite(amount)||amount<=0)return alert('Geçerli tutar gir.');let cost=amount*1.005;if(cost>state.cash)return alert('Sanal bakiye yetersiz.');
+ let p=state.positions[addr]||{symbol:m.symbol,qty:0,cost:0,entry:m.price};let qty=amount/m.price;p.qty+=qty;p.cost+=cost;p.entry=p.cost/p.qty;state.positions[addr]=p;state.cash-=cost;record('AL',m.symbol,amount,m.price);save();render();
+}
+function sellToken(addr){
+ let p=state.positions[addr],m=market[addr];if(!p||!m)return alert('Güncel fiyat yok; önce verileri yenile.');let gross=p.qty*m.price,net=gross*.995;let cost=p.cost;state.cash+=net;state.realized+=net-cost;record('SAT',p.symbol,net,m.price);delete state.positions[addr];save();render();
+}
+$('refresh').addEventListener('click',refresh);
+$('reset').addEventListener('click',()=>{if(confirm('Sanal bakiye 100 USDT olarak sıfırlansın mı?')){state={cash:100,positions:{},history:[],realized:0};save();render()}});
+render();refresh();
+setInterval(refresh,60000);
+</script>
+</body></html>
